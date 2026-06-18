@@ -1,0 +1,32 @@
+1. THIẾT KẾ CLASS NetflixAccount
+
+
+Class Attributes gồm platform_name = "Netflix" và max_profiles = 5. Hai thuộc tính này là chung cho toàn hệ thống, không thuộc về bất kỳ tài khoản riêng lẻ nào.
+
+Instance Attributes gồm email (công khai), __password và __plan (private, dùng Name Mangling), và profiles là list rỗng.
+
+Name Mangling là cơ chế Python tự đổi tên __password thành _NetflixAccount__password trong bộ nhớ. Điều này ngăn code bên ngoài truy cập trực tiếp bằng account.__password — Python sẽ báo lỗi AttributeError. Tương tự với __plan. Đây là cách Python thực thi tính đóng gói ở mức tên biến.
+
+__password được bảo vệ thêm bằng @property: getter không trả về mật khẩu thật mà chỉ trả về "********", và setter kiểm tra độ dài tối thiểu 6 ký tự trước khi gán. Nếu không đạt, raise ValueError để menu bắt bằng except.
+
+__plan được bảo vệ bằng @property read-only (không có setter). Cách duy nhất để thay đổi plan là gọi upgrade_plan(), hàm này kiểm soát danh sách giá trị hợp lệ trước khi gán.
+
+
+2. PHÂN BIỆT @staticmethod VÀ @classmethod
+
+
+validate_email dùng @staticmethod vì nó chỉ thực hiện kiểm tra logic thuần trên một chuỗi đầu vào. Không cần truy cập bất kỳ thuộc tính nào của class hay instance nên không cần tham số cls hay self.
+
+update_max_profiles dùng @classmethod vì nó cần thay đổi max_profiles trên chính class thông qua tham số cls. Khi gọi cls.max_profiles = new_limit, toàn bộ instance hiện có lập tức bị ảnh hưởng vì chúng đều tra cứu NetflixAccount.max_profiles khi kiểm tra giới hạn profile. Đây chính là điểm mấu chốt của @classmethod so với instance method: thay đổi một lần, hiệu lực trên toàn hệ thống.
+
+
+3. XỬ LÝ EDGE CASES
+
+
+Bẫy 1 — Email sai định dạng: validate_email kiểm tra "@" và "." bằng toán tử in. Nếu trả False, vòng lặp yêu cầu nhập lại.
+
+Bẫy 2 — Mật khẩu ngắn hơn 6 ký tự: setter raise ValueError, menu dùng except ValueError as e để bắt và in thông báo lỗi, không làm sập chương trình.
+
+Bẫy 3 — Vượt giới hạn Profile: add_profile kiểm tra len(self.profiles) >= NetflixAccount.max_profiles trước khi thêm, in lỗi và return sớm.
+
+Bẫy 4 — Thao tác khi chưa đăng ký: hàm require_account kiểm tra current_account is None ở đầu mỗi chức năng 2, 3, 4 và in nhắc nhở nếu chưa có tài khoản.
